@@ -1,0 +1,288 @@
+.teaser img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.teaser-caption {
+  margin-top: 1rem;
+  line-height: 1.5;
+}
+
+.content ul.points li + li,
+.content ol.points li + li {
+  margin-top: 0.55em;
+}
+
+.content .figure {
+  margin: 1.5rem 0 1.25rem;
+}
+
+.content .sides {
+  margin: 1.5rem 0;
+}
+
+.content .side {
+  display: grid;
+  grid-template-columns: 8.5em 1fr;
+  column-gap: 0.5em;
+  align-items: start;
+}
+
+.content .side + .side {
+  margin-top: 1em;
+  padding-top: 1em;
+  border-top: 1px solid #ededed;
+}
+
+.content .side-name .tag {
+  width: 100%;
+  font-weight: 600;
+}
+
+.content .side ul.points {
+  margin-top: 0.25rem;
+  margin-bottom: 0;
+  margin-left: 1.5em;
+}
+
+@media screen and (max-width: 600px) {
+  .content .side {
+    grid-template-columns: 1fr;
+    row-gap: 0.5em;
+  }
+
+  .content .side-name .tag {
+    width: auto;
+  }
+}
+
+.content .durations {
+  margin: 1.5rem 0 1.25rem;
+}
+
+.content .durations-model + .durations-model {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #ededed;
+}
+
+.content .durations-legend {
+  display: block;
+  width: 45%;
+  height: auto;
+  margin: 0 auto 0.75rem;
+}
+
+.content .durations-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem 0.75rem;
+}
+
+.content .durations-grid img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.content .durations-axis {
+  margin-top: 0.35rem;
+  color: #4a4a4a;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+@media screen and (max-width: 768px) {
+  .content .durations-legend {
+    width: 90%;
+  }
+
+  .content .durations-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.content .notification.key {
+  margin: 1.5rem 0;
+  padding: 1rem 1.5rem;
+  font-size: 1.05rem;
+  text-align: center;
+}
+
+.more {
+  margin: 1rem 0 1.5rem;
+}
+
+.more .caption {
+  margin-top: 0.75rem;
+}
+
+.content p.caption {
+  color: #4a4a4a;
+  font-size: 0.92rem;
+  text-align: justify;
+}
+
+.content table.results {
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+
+.content table.results th,
+.content table.results td {
+  text-align: center;
+  vertical-align: middle;
+}
+
+.content table.results th:first-child,
+.content table.results td:first-child {
+  text-align: left;
+}
+
+.content table.results td.sub {
+  padding-left: 1.5em;
+}
+
+.content table.results td.reference {
+  color: #8a8a8a;
+}
+
+.content table.results tr.rule td {
+  border-top: 1px solid #b5b5b5;
+}
+
+.section.comparisons {
+  padding-top: 0;
+  padding-bottom: 1.5rem;
+}
+
+.section.before-comparisons {
+  padding-bottom: 1.25rem;
+}
+
+.cmp h4.title {
+  margin-bottom: 0.3rem;
+}
+
+.cmp-item + .cmp-item {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #ededed;
+}
+
+.cmp-kind {
+  margin-bottom: 0.6rem;
+}
+
+.cmp .tag {
+  font-weight: 400;
+}
+
+.prompt {
+  margin: 0.2rem 0 0.9rem;
+  font-size: 0.92rem;
+}
+
+.prompt summary,
+.more summary {
+  display: inline-block;
+  color: #3273dc;
+  cursor: pointer;
+  user-select: none;
+}
+
+.prompt summary::before,
+.more summary::before {
+  content: "\25B8\00A0";
+}
+
+.prompt[open] summary::before,
+.more[open] summary::before {
+  content: "\25BE\00A0";
+}
+
+.prompt p {
+  margin-top: 0.3rem;
+  text-align: justify;
+}
+
+.cmp-scroll {
+  overflow-x: auto;
+}
+
+.cmp-grid {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  min-width: 640px;
+}
+
+.cmp-cols {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: 836fr 836fr 836fr 832fr;
+  margin-bottom: 4px;
+  text-align: center;
+}
+
+.cmp-cols > span {
+  color: #363636;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.cmp-cols > span.ours {
+  color: #257942;
+}
+
+.cmp-rows {
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.8rem;
+}
+
+.cmp-rows div {
+  flex: 480 1 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.cmp-rows i {
+  flex: 8 1 0;
+}
+
+.cmp video {
+  grid-column: 2;
+  grid-row: 2;
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #000;
+}
+
+.content pre code {
+  white-space: pre;
+}
+
+@media screen and (max-width: 768px) {
+  .publication-title.title.is-1 {
+    font-size: 1.9rem;
+  }
+
+  .cmp-grid {
+    grid-template-columns: 60px minmax(0, 1fr);
+  }
+
+  .cmp-rows {
+    font-size: 0.72rem;
+  }
+
+  .box.cmp {
+    padding: 1rem 0.75rem;
+  }
+}

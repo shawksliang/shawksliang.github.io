@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="description"
+        content="DECODE is a self-distillation framework for long autoregressive video generation that decouples the unpredictable content from the drift on both the data and the training sides.">
+  <meta name="keywords" content="DECODE, autoregressive video generation, long video generation, drift, self-distillation">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DECODE: Decoupling Unpredictable Content from Drift in Self-Distillation for Long Autoregressive Video Generation</title>
+
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro"
+        rel="stylesheet">
+
+  <link rel="stylesheet" href="./static/css/bulma.min.css">
+  <link rel="stylesheet" href="./static/css/index.css">
+  <link rel="stylesheet" href="./static/css/decode.css">
+
+  <script defer src="./static/js/fontawesome.all.min.js"></script>
+</head>
+<body>
+
+
+<section class="hero">
+  <div class="hero-body">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column has-text-centered">
+          <h1 class="title is-1 publication-title">DECODE: Decoupling Unpredictable Content from Drift in Self-Distillation for Long Autoregressive Video Generation</h1>
+
+          <div class="is-size-5 publication-authors">
+            <span class="author-block">
+              Xiaoxi Liang<sup>1</sup>, Yishan Huang<sup>2</sup>, Jiasheng Zhang<sup>1</sup>, Renlong Chen<sup>1</sup>
+            </span>
+          </div>
+
+          <div class="is-size-5 publication-authors">
+            <span class="author-block">
+              <sup>1</sup>Philo AI, <sup>2</sup>University of Hong Kong
+            </span>
+          </div>
+
+          <div class="column has-text-centered">
+            <div class="publication-links">
+              <span class="link-block">
+                <span class="button is-normal is-rounded is-dark" disabled>
+                  <span class="icon">
+                      <i class="fas fa-file-pdf"></i>
+                  </span>
+                  <span>Paper (coming soon)</span>
+                </span>
+              </span>
+              <span class="link-block">
+                <a href="https://github.com/shawksliang/DECODE"
+                   class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon">
+                      <i class="fab fa-github"></i>
+                  </span>
+                  <span>Code</span>
+                  </a>
+              </span>
+              <span class="link-block">
+                <a href="#video-comparisons"
+                   class="button is-normal is-rounded is-dark">
+                  <span class="icon">
+                      <i class="fas fa-film"></i>
+                  </span>
+                  <span>Videos</span>
+                  </a>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="hero teaser">
+  <div class="container is-max-desktop">
+    <div class="hero-body">
+      <img src="./static/image/teaser-1404.jpg"
+           srcset="./static/image/teaser-1404.jpg 1404w, ./static/image/teaser-2808.jpg 2808w"
+           sizes="(min-width: 1024px) 912px, 92vw" width="2808" height="1544"
+           alt="Teaser">
+      <h2 class="subtitle is-6 has-text-centered teaser-caption">
+        <b>A 4-min autoregressive rollout of the base model Self Forcing, the OPSD-V and the <span class="dnerf">DeCoDe</span>.</b>
+        <span class="dnerf">DeCoDe</span> further reduces the drift in the subject (yellow boxes), the background and the image quality (cyan boxes).
+      </h2>
+    </div>
+  </div>
+</section>
+
+<section class="section before-comparisons">
+<div class="container is-max-desktop">
+
+<div class="content">
+<div class="columns is-centered has-text-centered">
+    <div class="column is-four-fifths">
+        <h2>Abstract</h2>
+        <div class="content has-text-justified" id="abstract">
+Autoregressive (AR) video generation, with its streaming and interactive nature, has become a key building block for world models, game engines, and virtual companions, but suffers from severe drift as errors accumulate over long rollouts. Recently, methods based on on-policy self-distillation (OPSD) have been introduced to address this problem, as they provide denser supervision over longer windows than Forcing-based methods. However, existing OPSD-based methods either suffer from severe degradation or achieve only limited gains. In this work, we first find that the drift co-occurs with natural motion, and the resulting unpredictable content degrades the output under the regression loss of OPSD. To this end, we propose DECODE, a novel self-distillation framework that decouples the unpredictable content from the drift on both the data and the training sides. On the data side, we propose Drift Grafting, which adds the difference between the student's online rollout and the real video onto the clean history, preserving the real content while carrying the student's own drift. To further avoid the unpredictable high-frequency details superimposed by grafting, on the training side, we propose Target Projection Supervision, which makes the teacher supervise the student only in the low-frequency band. Besides, we introduce a Content-root Anchor to keep the opening clean. We conduct extensive experiments and demonstrate that DECODE surpasses current state-of-the-art self-distillation methods on VBench-Long and additional drift-sensitive metrics.
+        </div>
+    </div>
+</div>
+
+<hr />
+
+<h2 id="motivation">Motivation</h2>
+
+<ul class="points">
+  <li><b>On-policy self-distillation (OPSD)</b> grants one copy of the model a <em>privileged</em> clean history, so that it supervises the student that reads its own drifted history: <b>denser supervision at a lower cost</b>, applied on top of the base models.</li>
+  <li><b>But on video, existing OPSD-based methods suffer from severe degradation</b> when OPSD is applied directly.</li>
+</ul>
+
+<p><b>What holds OPSD back on video?</b></p>
+
+<div class="figure" align="center">
+  <img src="./static/image/motivation.png" width="1775" height="514" loading="lazy" id="motivation-figure"
+       alt="Motivation">
+</div>
+
+<ul class="points">
+  <li><b>(a) The drift co-occurs with natural content change.</b> From a shared opening, rollouts under different seeds show different but plausible motion patterns, which are not errors. Regressing onto unpredictable content blurs the output.</li>
+  <li><b>(b) The most recent history predominates in the next chunk.</b> Replacing only the latest chunk makes the next chunk follow it in both content and drift, which is suboptimal.</li>
+</ul>
+
+<div class="notification is-info is-light key">Fully unleashing the potential of OPSD requires <b>decoupling the unpredictable content from the drift</b>.</div>
+
+<h2 id="method">Method</h2>
+
+<p><span class="dnerf">DeCoDe</span> decouples the unpredictable content from the drift on both the <b>data</b> side and the <b>training</b> side.</p>
+
+<div class="figure" align="center">
+  <img src="./static/image/pipeline.png" width="2033" height="1002" loading="lazy" id="method-figure"
+       alt="Method">
+</div>
+
+<div class="sides">
+  <div class="side">
+    <div class="side-name"><span class="tag is-info is-light is-medium">Data side</span></div>
+    <ul class="points">
+      <li><b>Drift Grafting.</b> The difference between the student's online rollout and the real video is added onto the clean history, which preserves the real content while carrying the student's own drift.</li>
+    </ul>
+  </div>
+  <div class="side">
+    <div class="side-name"><span class="tag is-info is-light is-medium">Training side</span></div>
+    <ul class="points">
+      <li><b>Target Projection Supervision.</b> After a low-pass projection of the target, the low-frequency part is supervised by the teacher's prediction on the clean history, and the high-frequency part by the prediction on the grafted history itself.</li>
+      <li><b>Content-root Anchor.</b> The first chunks are regularized toward the predictions of the frozen base model, which keeps the opening clean.</li>
+    </ul>
+  </div>
+</div>
+
+<h3 id="grafted-histories">Properties of grafted histories</h3>
+
+<div class="figure" align="center">
+  <img src="./static/image/corruptions.png" width="1255" height="686" loading="lazy" id="corruptions-figure" style="width: 640px"
+       alt="Properties of grafted histories">
+</div>
+
+<p><b>Only drift grafting preserves both the content and the inherent drift.</b> It is the closest to the own rollout in inherent drift similarity, while staying close to the real video in content similarity.</p>
+
+<h2 id="results">Results</h2>
+
+<p class="caption" id="table-main-caption"><b>Results in the 240 s setting.</b> The best results are in <b>bold</b> and the second best are <u>underlined</u>. <span id="baseline-note">Clean Forcing<sup>*</sup>: its released correctors for its 20-step causally adapted base. Clean Forcing<sup>†</sup>: the 4-step versions, released for Self Forcing and re-trained on LongLive following its paper.</span></p>
+<div class="table-container">
+  <table class="table is-narrow results" id="table-main">
+    <thead>
+      <tr><th></th><th colspan="6">VBench-Long ↑</th><th colspan="3">Drift metrics</th></tr>
+      <tr><th>Method</th><th>Total</th><th>Subj.</th><th>Bkg.</th><th>Motion</th><th>Aes.</th><th>Img.</th><th>Img. drift ↓</th><th>Δ<i>E</i> ↓</th><th>Sharp. 4th min ↑</th></tr>
+    </thead>
+    <tbody>
+      <tr class="rule"><td>Clean Forcing<sup>*</sup></td><td>79.17</td><td>92.47</td><td>94.16</td><td>96.83</td><td>59.00</td><td>63.61</td><td>0.03</td><td>3.93</td><td>0.43</td></tr>
+      <tr class="rule"><td>Self Forcing</td><td>82.16</td><td><u>96.70</u></td><td>96.11</td><td>97.70</td><td>58.01</td><td>68.98</td><td>1.44</td><td>9.43</td><td><b>0.96</b></td></tr>
+      <tr><td class="sub">+ Clean Forcing<sup>†</sup></td><td>73.30</td><td>94.63</td><td>95.77</td><td><u>98.37</u></td><td>42.37</td><td>40.87</td><td>2.60</td><td>41.08</td><td>0.24</td></tr>
+      <tr><td class="sub">+ OPSD-V</td><td><u>82.62</u></td><td><u>96.70</u></td><td><u>96.13</u></td><td>97.59</td><td><b>60.01</b></td><td><u>69.58</u></td><td><u>0.77</u></td><td><u>8.96</u></td><td>0.75</td></tr>
+      <tr><td class="sub">+ <span class="dnerf">DeCoDe</span> (ours)</td><td><b>83.68</b></td><td><b>97.56</b></td><td><b>96.74</b></td><td><b>98.68</b></td><td><u>59.27</u></td><td><b>70.08</b></td><td><b>0.58</b></td><td><b>4.96</b></td><td><u>0.89</u></td></tr>
+      <tr class="rule"><td>LongLive</td><td><u>83.79</u></td><td><u>97.48</u></td><td><u>96.67</u></td><td><u>98.48</u></td><td><b>61.88</b></td><td><u>68.89</u></td><td>0.76</td><td>7.29</td><td><u>0.70</u></td></tr>
+      <tr><td class="sub">+ Clean Forcing<sup>†</sup></td><td>80.73</td><td>96.43</td><td>96.02</td><td>97.70</td><td>59.81</td><td>60.41</td><td><b>0.16</b></td><td><b>1.64</b></td><td>0.23</td></tr>
+      <tr><td class="sub">+ OPSD-V</td><td>83.54</td><td>97.36</td><td>96.58</td><td>98.41</td><td><u>61.34</u></td><td>68.70</td><td>0.99</td><td>6.95</td><td>0.67</td></tr>
+      <tr><td class="sub">+ <span class="dnerf">DeCoDe</span> (ours)</td><td><b>84.07</b></td><td><b>97.71</b></td><td><b>96.81</b></td><td><b>98.63</b></td><td>60.77</td><td><b>70.40</b></td><td><u>0.38</u></td><td><u>5.35</u></td><td><b>0.76</b></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="durations" id="durations-figure">
+  <div class="durations-model">
+    <img class="durations-legend" src="./static/image/durations-self-forcing-legend.png" width="1259" height="72" loading="lazy" id="durations-self-forcing-legend"
+         alt="Legend">
+    <div class="durations-grid">
+      <img src="./static/image/durations-self-forcing-1.png" width="676" height="384" loading="lazy" id="durations-self-forcing-1"
+           alt="Subject consistency">
+      <img src="./static/image/durations-self-forcing-2.png" width="676" height="384" loading="lazy" id="durations-self-forcing-2"
+           alt="Background consistency">
+      <img src="./static/image/durations-self-forcing-3.png" width="676" height="384" loading="lazy" id="durations-self-forcing-3"
+           alt="Motion smoothness">
+      <img src="./static/image/durations-self-forcing-4.png" width="676" height="384" loading="lazy" id="durations-self-forcing-4"
+           alt="Aesthetic quality">
+      <img src="./static/image/durations-self-forcing-5.png" width="676" height="384" loading="lazy" id="durations-self-forcing-5"
+           alt="Imaging quality">
+      <img src="./static/image/durations-self-forcing-6.png" width="676" height="384" loading="lazy" id="durations-self-forcing-6"
+           alt="Imaging-quality drift">
+      <img src="./static/image/durations-self-forcing-7.png" width="676" height="384" loading="lazy" id="durations-self-forcing-7"
+           alt="Color drift">
+      <img src="./static/image/durations-self-forcing-8.png" width="676" height="384" loading="lazy" id="durations-self-forcing-8"
+           alt="Sharpness">
+    </div>
+    <div class="durations-axis">duration (s)</div>
+  </div>
+  <div class="durations-model">
+    <img class="durations-legend" src="./static/image/durations-longlive-legend.png" width="1227" height="72" loading="lazy" id="durations-longlive-legend"
+         alt="Legend">
+    <div class="durations-grid">
+      <img src="./static/image/durations-longlive-1.png" width="676" height="384" loading="lazy" id="durations-longlive-1"
+           alt="Subject consistency">
+      <img src="./static/image/durations-longlive-2.png" width="676" height="384" loading="lazy" id="durations-longlive-2"
+           alt="Background consistency">
+      <img src="./static/image/durations-longlive-3.png" width="676" height="384" loading="lazy" id="durations-longlive-3"
+           alt="Motion smoothness">
+      <img src="./static/image/durations-longlive-4.png" width="676" height="384" loading="lazy" id="durations-longlive-4"
+           alt="Aesthetic quality">
+      <img src="./static/image/durations-longlive-5.png" width="676" height="384" loading="lazy" id="durations-longlive-5"
+           alt="Imaging quality">
+      <img src="./static/image/durations-longlive-6.png" width="676" height="384" loading="lazy" id="durations-longlive-6"
+           alt="Imaging-quality drift">
+      <img src="./static/image/durations-longlive-7.png" width="676" height="384" loading="lazy" id="durations-longlive-7"
+           alt="Color drift">
+      <img src="./static/image/durations-longlive-8.png" width="676" height="384" loading="lazy" id="durations-longlive-8"
+           alt="Sharpness">
+    </div>
+    <div class="durations-axis">duration (s)</div>
+  </div>
+</div>
+
+<p>The table reports the results on Self Forcing and LongLive in the 240 s setting, and the figure shows each metric on the first 60, 120, 180 and 240 s of the same videos. We use the overall quantitative metrics averaged over all minutes, together with the per-minute performance, to demonstrate the effectiveness of our method.</p>
+
+<ul class="points">
+  <li><b>Best quality on both base models.</b> <span class="dnerf">DeCoDe</span> achieves almost all the best scores, with much less drift and without blurring the frames.</li>
+  <li><b>The advantage holds at every duration.</b> On the first 60, 120, 180 and 240 s, <span class="dnerf">DeCoDe</span> achieves the best subject consistency, background consistency, motion smoothness and imaging quality on both base models, and remains competitive on the other metrics.</li>
+</ul>
+
+<h2 id="ablation">Ablation</h2>
+
+<ul class="points">
+  <li><b>Base</b> (plain regression, without all the designs) is the blurriest variant (sharpness 0.26) and even scores below Self Forcing (80.67 vs. 82.16): regressing onto unpredictable content averages out the details.</li>
+  <li><b>(A) Drift grafting alone</b> improves on Base (total score 80.67 → 82.08, sharpness 0.26 → 0.45) and reduces both drifts of Self Forcing, but is still blurry: the high-frequency content of the grafted history cannot be predicted.</li>
+  <li><b>(B) Target projection supervision alone</b> is sharper than Base (0.59), but only slightly reduces the drift of Self Forcing: the low-frequency band of a raw rollout still carries unpredictable content changes.</li>
+  <li><b>(D) The two components are complementary:</b> combined, they largely restore the sharpness (0.79) and raise the total score to 83.63, above both Base and Self Forcing.</li>
+  <li><b>(E) Adding the content-root anchor gives the best results</b> (total score 83.68, sharpness 0.89), which shows the importance of a good opening.</li>
+</ul>
+
+<p class="caption" id="table-ablation-caption"><b>Ablation study of each component in the 240 s setting</b>. Base means our dense online training setting without all components, and SF is Self Forcing. Base and SF (gray) are for reference and are not ranked. The results show the effectiveness of each design, and combining them gives the best results.</p>
+<div class="table-container">
+  <table class="table is-narrow results" id="table-ablation">
+    <thead>
+      <tr><th></th><th>Graft.</th><th>Proj.</th><th>Anchor</th><th>Total ↑</th><th>Img. drift ↓</th><th>Δ<i>E</i> ↓</th><th>Sharp. 4th min ↑</th></tr>
+    </thead>
+    <tbody>
+      <tr class="rule"><td class="reference">Base</td><td></td><td></td><td></td><td class="reference">80.67</td><td class="reference">1.33</td><td class="reference">3.55</td><td class="reference">0.26</td></tr>
+      <tr><td class="reference">SF</td><td></td><td></td><td></td><td class="reference">82.16</td><td class="reference">1.44</td><td class="reference">9.43</td><td class="reference">0.96</td></tr>
+      <tr class="rule"><td>(A)</td><td>✓</td><td></td><td></td><td>82.08</td><td><u>0.63</u></td><td>7.37</td><td>0.45</td></tr>
+      <tr><td>(B)</td><td></td><td>✓</td><td></td><td>81.97</td><td>1.04</td><td>8.80</td><td>0.59</td></tr>
+      <tr><td>(C)</td><td></td><td></td><td>✓</td><td>80.69</td><td>1.28</td><td><b>3.56</b></td><td>0.28</td></tr>
+      <tr><td>(D)</td><td>✓</td><td>✓</td><td></td><td><u>83.63</u></td><td>0.77</td><td>5.46</td><td><u>0.79</u></td></tr>
+      <tr><td>(E)</td><td>✓</td><td>✓</td><td>✓</td><td><b>83.68</b></td><td><b>0.58</b></td><td><u>4.96</u></td><td><b>0.89</b></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2 id="video-comparisons">Video Comparisons</h2>
+
+</div>
+
+</div>
+</section>
+
+<section class="section comparisons">
+<div class="container is-max-desktop">
+
+  <div class="box cmp">
+    <h4 class="title is-5">Video 1</h4>
+    <details class="prompt">
+      <summary>Prompt</summary>
+      <p>A macro shot of a volcanic eruption in a coffee cup, capturing the dramatic moment in vivid detail. The coffee cup is filled with rich, dark brown liquid, and the surface is suddenly disrupted by a burst of foam and steam, mimicking the intense heat and pressure of a real volcanic eruption. The foam rises and spreads across the surface, creating a chaotic yet mesmerizing pattern. The cup itself is made of ceramic, with intricate patterns etched into the sides, adding texture and depth to the scene. The background is a blurred gradient of warm browns and grays, enhancing the focus on the erupting foam. The lighting is dramatic, casting shadows and highlighting the dynamic movement of the foam. A close-up shot from a low angle, emphasizing the explosive nature of the eruption.</p>
+    </details>
+    <div class="cmp-item">
+      <p class="cmp-kind"><span class="tag">First and last minute</span></p>
+      <div class="cmp-scroll">
+        <div class="cmp-grid">
+          <div class="cmp-cols"><span>LongLive</span><span>+ OPSD-V</span><span>+ Clean Forcing†</span><span class="ours">+ <span class="dnerf">DeCoDe</span> (ours)</span></div>
+          <div class="cmp-rows"><div><b>First 1 min</b></div><i></i><div><b>Last 1 min</b></div></div>
+          <video controls muted playsinline preload="none" width="3340" height="968" style="aspect-ratio: 3340 / 968"
+                 poster="./static/image/poster-coffee-first-last-minute.jpg">
+            <source src="./static/video/coffee-first-last-minute.mp4" type="video/mp4">
+          </video>
+        </div>
+      </div>
+    </div>
+    <div class="cmp-item">
+      <p class="cmp-kind"><span class="tag">Full 240 s</span></p>
+      <div class="cmp-scroll">
+        <div class="cmp-grid">
+          <div class="cmp-cols"><span>LongLive</span><span>+ OPSD-V</span><span>+ Clean Forcing†</span><span class="ours">+ <span class="dnerf">DeCoDe</span> (ours)</span></div>
+          <div class="cmp-rows"><div><b>Whole video</b></div></div>
+          <video controls muted playsinline preload="none" width="3340" height="480" style="aspect-ratio: 3340 / 480"
+                 poster="./static/image/poster-coffee-full.jpg">
+            <source src="./static/video/coffee-full.mp4" type="video/mp4">
+          </video>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="box cmp">
+    <h4 class="title is-5">Video 2</h4>
+    <details class="prompt">
+      <summary>Prompt</summary>
+      <p>A high-speed FPV (First Person View) shot inside the locomotive cab of a vintage European train, moving at hyper-speed through the bustling streets of an old European city. The cab is filled with intricate mechanical details, including dials, switches, and controls, with steam and smoke swirling around. The train's windows show blurred, colorful buildings and narrow cobblestone streets passing by quickly. The camera angle provides a dynamic, immersive view, capturing the intense motion and the rich architectural details of the cityscape. The overall style is detailed and realistic, emphasizing the speed and energy of the journey.</p>
+    </details>
+    <div class="cmp-item">
+      <p class="cmp-kind"><span class="tag">First and last minute</span></p>
+      <div class="cmp-scroll">
+        <div class="cmp-grid">
+          <div class="cmp-cols"><span>LongLive</span><span>+ OPSD-V</span><span>+ Clean Forcing†</span><span class="ours">+ <span class="dnerf">DeCoDe</span> (ours)</span></div>
+          <div class="cmp-rows"><div><b>First 1 min</b></div><i></i><div><b>Last 1 min</b></div></div>
+          <video controls muted playsinline preload="none" width="3340" height="968" style="aspect-ratio: 3340 / 968"
+                 poster="./static/image/poster-train-first-last-minute.jpg">
+            <source src="./static/video/train-first-last-minute.mp4" type="video/mp4">
+          </video>
+        </div>
+      </div>
+    </div>
+    <div class="cmp-item">
+      <p class="cmp-kind"><span class="tag">Full 240 s</span></p>
+      <div class="cmp-scroll">
+        <div class="cmp-grid">
+          <div class="cmp-cols"><span>LongLive</span><span>+ OPSD-V</span><span>+ Clean Forcing†</span><span class="ours">+ <span class="dnerf">DeCoDe</span> (ours)</span></div>
+          <div class="cmp-rows"><div><b>Whole video</b></div></div>
+          <video controls muted playsinline preload="none" width="3340" height="480" style="aspect-ratio: 3340 / 480"
+                 poster="./static/image/poster-train-full.jpg">
+            <source src="./static/video/train-full.mp4" type="video/mp4">
+          </video>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="box cmp">
+    <h4 class="title is-5">Video 3</h4>
+    <details class="prompt">
+      <summary>Prompt</summary>
+      <p>A charming illustration in a watercolor style of a young white rabbit wearing glasses and reading a newspaper. The rabbit has soft fur, large round ears, and gentle, curious eyes. It sits upright on a cozy armchair, one paw holding the newspaper and the other resting on its knee. The background features a warm living room with a fireplace, a few books on a side table, and a blurred view of a window with falling leaves. The rabbit's expression is one of focused interest, with a slight smile playing on its lips. A close-up shot from a slightly elevated angle, capturing the rabbit's detailed features and the newspaper's headlines.</p>
+    </details>
+    <div class="cmp-item">
+      <p class="cmp-kind"><span class="tag">First and last minute</span></p>
+      <div class="cmp-scroll">
+        <div class="cmp-grid">
+          <div class="cmp-cols"><span>Self Forcing</span><span>+ OPSD-V</span><span>+ Clean Forcing†</span><span class="ours">+ <span class="dnerf">DeCoDe</span> (ours)</span></div>
+          <div class="cmp-rows"><div><b>First 1 min</b></div><i></i><div><b>Last 1 min</b></div></div>
+          <video controls muted playsinline preload="none" width="3340" height="968" style="aspect-ratio: 3340 / 968"
+                 poster="./static/image/poster-rabbit-first-last-minute.jpg">
+            <source src="./static/video/rabbit-first-last-minute.mp4" type="video/mp4">
+          </video>
+        </div>
+      </div>
+    </div>
+    <div class="cmp-item">
+      <p class="cmp-kind"><span class="tag">Full 240 s</span></p>
+      <div class="cmp-scroll">
+        <div class="cmp-grid">
+          <div class="cmp-cols"><span>Self Forcing</span><span>+ OPSD-V</span><span>+ Clean Forcing†</span><span class="ours">+ <span class="dnerf">DeCoDe</span> (ours)</span></div>
+          <div class="cmp-rows"><div><b>Whole video</b></div></div>
+          <video controls muted playsinline preload="none" width="3340" height="480" style="aspect-ratio: 3340 / 480"
+                 poster="./static/image/poster-rabbit-full.jpg">
+            <source src="./static/video/rabbit-full.mp4" type="video/mp4">
+          </video>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</section>
+
+<section class="section">
+<div class="container is-max-desktop">
+
+<div class="content">
+<h2 id="citation">Citation</h2>
+
+<pre><code id="bibtex">@misc{liang2026decode,
+    author = {Liang, Xiaoxi and Huang, Yishan and Zhang, Jiasheng and Chen, Renlong},
+    title  = {DECODE: Decoupling Unpredictable Content from Drift in Self-Distillation for Long Autoregressive Video Generation},
+    year   = {2026}
+}
+</code></pre>
+
+</div>
+
+</div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <div class="columns is-centered">
+      <div class="column is-8">
+        <div class="content">
+          <p>
+            Website template borrowed from <a href="https://github.com/nerfies/nerfies.github.io">NeRFies</a> and <a href="https://github.com/shunzh/project_website">the Jekyll fork</a>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
